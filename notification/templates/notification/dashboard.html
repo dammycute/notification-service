@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Notification Service{% endblock %}
+
+{% block content %}
+<div class="status-grid">
+    <div class="status-card">
+        <h3>PENDING</h3>
+        <div class="count pending">{{ status_counts.pending }}</div>
+    </div>
+    <div class="status-card">
+        <h3>PROCESSING</h3>
+        <div class="count processing">{{ status_counts.processing }}</div>
+    </div>
+    <div class="status-card">
+        <h3>SENT</h3>
+        <div class="count sent">{{ status_counts.sent }}</div>
+    </div>
+    <div class="status-card">
+        <h3>FAILED</h3>
+        <div class="count failed">{{ status_counts.failed }}</div>
+    </div>
+</div>
+
+<h2 style="margin-bottom: 20px;">Recent Notifications</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Recipient</th>
+            <th>Channel</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Retries</th>
+            <th>Created</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="notifications-table">
+        {% for notification in notifications %}
+        <tr data-notification-id="{{ notification.id }}">
+            <td>{{ notification.id }}</td>
+            <td>{{ notification.recipient }}</td>
+            <td>{{ notification.channel|upper }}</td>
+            <td>{{ notification.subject|truncatewords:5 }}</td>
+            <td>
+                <span class="badge badge-{{ notification.status }}">
+                    {{ notification.get_status_display }}
+                </span>
+            </td>
+            <td>{{ notification.retry_count }}/{{ notification.max_retries }}</td>
+            <td>{{ notification.created_at|date:"Y-m-d H:i" }}</td>
+            <td>
+                <a href="{% url 'notifications:detail' notification.id %}" class="btn">View</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="8" style="text-align: center; padding: 40px;">
+                No notifications yet. Create one using the API!
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Connect to WebSocket for real-time updates
+    const ws = new WebSocket('ws://' + window.location.host + '/ws/notifications/dashboard/');
+
+    ws.onmessage = function (e) {
+        const data = JSON.parse(e.data);
+
+        if (data.type === 'status_update') {
+            showStatusUpdate('Notification #' + data.notification.id + ' status: ' + data.notification.status);
+
+            // Update table row
+            const row = document.querySelector(`tr[data-notification-id="${data.notification.id}"]`);
+            if (row) {
+                const statusCell = row.querySelector('td:nth-child(5)');
+                const retriesCell = row.querySelector('td:nth-child(6)');
+
+                statusCell.innerHTML = `<span class="badge badge-${data.notification.status}">${data.notification.status.toUpperCase()}</span>`;
+                retriesCell.textContent = data.notification.retry_count + '/3';
+
+                // Refresh counts
+                setTimeout(() => location.reload(), 2000);
+            }
+        }
+    };
+
+    function showStatusUpdate(message) {
+        const indicator = document.getElementById('status-indicator');
+        indicator.textContent = message;
+        indicator.style.display = 'block';
+        setTimeout(() => { indicator.style.display = 'none'; }, 3000);
+    }
+</script>
+{% endblock %}

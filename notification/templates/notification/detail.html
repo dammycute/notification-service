@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Notification #{{ notification.id }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'notifications:dashboard' %}" class="btn" style="margin-bottom: 20px;">← Back to Dashboard</a>
+
+<div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <h2>Notification #{{ notification.id }}</h2>
+
+    <div style="margin: 20px 0;">
+        <strong>Status:</strong>
+        <span class="badge badge-{{ notification.status }}">{{ notification.get_status_display }}</span>
+    </div>
+
+    <table style="margin-bottom: 30px;">
+        <tr>
+            <th>Recipient</th>
+            <td>{{ notification.recipient }}</td>
+        </tr>
+        <tr>
+            <th>Channel</th>
+            <td>{{ notification.channel|upper }}</td>
+        </tr>
+        <tr>
+            <th>Subject</th>
+            <td>{{ notification.subject }}</td>
+        </tr>
+        <tr>
+            <th>Message</th>
+            <td>{{ notification.message }}</td>
+        </tr>
+        <tr>
+            <th>Retry Count</th>
+            <td>{{ notification.retry_count }}/{{ notification.max_retries }}</td>
+        </tr>
+        <tr>
+            <th>Created</th>
+            <td>{{ notification.created_at }}</td>
+        </tr>
+        <tr>
+            <th>Updated</th>
+            <td>{{ notification.updated_at }}</td>
+        </tr>
+        {% if notification.sent_at %}
+        <tr>
+            <th>Sent</th>
+            <td>{{ notification.sent_at }}</td>
+        </tr>
+        {% endif %}
+        {% if notification.error_message %}
+        <tr>
+            <th>Error</th>
+            <td style="color: red;">{{ notification.error_message }}</td>
+        </tr>
+        {% endif %}
+    </table>
+
+    <h3>Delivery Logs</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Attempt</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>#{{ log.attempt_number }}</td>
+                <td><span class="badge badge-{{ log.status }}">{{ log.status|upper }}</span></td>
+                <td>{{ log.timestamp }}</td>
+                <td>{{ log.details }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 20px;">No logs yet</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
